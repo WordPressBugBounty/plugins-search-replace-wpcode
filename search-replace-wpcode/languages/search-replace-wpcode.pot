@@ -1,36 +1,41 @@
-# Copyright (C) 2025 WPCode
+# Copyright (C) 2026 WPCode
 # This file is distributed under the GPL2.
 msgid ""
 msgstr ""
-"Project-Id-Version: Search & Replace Everything 1.0.9\n"
+"Project-Id-Version: Search & Replace Everything 1.0.10\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/search-replace-wpcode\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2025-12-10T12:57:16+00:00\n"
+"POT-Creation-Date: 2026-07-28T07:44:46+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"X-Generator: WP-CLI 2.5.0\n"
+"X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: search-replace-wpcode\n"
 
 #. Plugin Name of the plugin
+#: wsrw.php
 msgid "Search & Replace Everything"
 msgstr ""
 
 #. Plugin URI of the plugin
+#: wsrw.php
 msgid "https://wpcode.com/"
 msgstr ""
 
 #. Description of the plugin
+#: wsrw.php
 msgid "Search & Replace text and images across your entire WordPress database with a simple, powerful interface."
 msgstr ""
 
 #. Author of the plugin
+#: wsrw.php
 msgid "WPCode"
 msgstr ""
 
 #. Author URI of the plugin
+#: wsrw.php
 msgid "https://wpcode.com"
 msgstr ""
 
@@ -120,18 +125,21 @@ msgstr ""
 
 #. translators: $1$s - WSRW plugin name, $2$s - WP.org review link, $3$s - WP.org review link.
 #: includes/admin/class-wsrw-review.php:35
+#, php-format
 msgid "Please rate %1$s <a href=\"%2$s\" target=\"_blank\" rel=\"noopener noreferrer\">&#9733;&#9733;&#9733;&#9733;&#9733;</a> on <a href=\"%3$s\" target=\"_blank\" rel=\"noopener\">WordPress.org</a> to help us spread the word. Thank you from the WPCode team!"
 msgstr ""
 
 #. Translators: Support link tag starts with url and Support link tag ends.
 #: includes/admin/class-wsrw-skin-legacy.php:92
 #: includes/admin/class-wsrw-skin.php:92
+#, php-format
 msgid "There was an error installing the addon. Please try again. If you are still having issues, please %1$scontact our support%2$s team."
 msgstr ""
 
 #. Translators: The name of the addon that can't be installed, Support link tag starts with url and Support link tag ends.
 #: includes/admin/class-wsrw-skin-legacy.php:105
 #: includes/admin/class-wsrw-skin.php:106
+#, php-format
 msgid "There was an error installing the addon, %1$s. Please try again. If you are still having issues, please %2$scontact our support%3$s team. "
 msgstr ""
 
@@ -330,6 +338,7 @@ msgstr ""
 
 #. Translators: %1$s is the file name. %2$s and %3$s are bold/strong tags.
 #: includes/admin/pages/class-wsrw-admin-page-search-replace.php:451
+#, php-format
 msgid "Choose a new %4$s that will replace %1$s. The new %4$s will completely replace the current %4$s. %2$sThis change cannot be undone.%3$s"
 msgstr ""
 
@@ -343,6 +352,7 @@ msgstr ""
 
 #. Translators: %1$s is either file or image depending on the file type.
 #: includes/admin/pages/class-wsrw-admin-page-search-replace.php:485
+#, php-format
 msgid "Choose a new %1$s to see a preview here"
 msgstr ""
 
@@ -360,8 +370,8 @@ msgid "Clear"
 msgstr ""
 
 #: includes/admin/pages/class-wsrw-admin-page-search-replace.php:514
-#: includes/class-wsrw-image-replace.php:348
-#: includes/class-wsrw-image-replace.php:369
+#: includes/class-wsrw-image-replace.php:386
+#: includes/class-wsrw-image-replace.php:407
 msgid "Replace Source File"
 msgstr ""
 
@@ -417,6 +427,7 @@ msgstr ""
 
 #. Translators: %1$s - Opening anchor tag, do not translate. %2$s - Closing anchor tag, do not translate.
 #: includes/admin/pages/class-wsrw-admin-page-search-replace.php:686
+#, php-format
 msgid "To unlock more features consider %1$supgrading to PRO%2$s."
 msgstr ""
 
@@ -511,6 +522,7 @@ msgstr ""
 
 #. Translators: %1$s - user display name, %2$s - undo date.
 #: includes/admin/pages/class-wsrw-admin-page-search-replace.php:832
+#, php-format
 msgid "Undone by %1$s on %2$s"
 msgstr ""
 
@@ -545,10 +557,12 @@ msgstr ""
 
 #. Translators: %s is the percentage of the scan.
 #: includes/admin/pages/class-wsrw-admin-page-search-replace.php:918
+#, php-format
 msgid "Completed so far: %s"
 msgstr ""
 
 #: includes/admin/pages/class-wsrw-admin-page-search-replace.php:926
+#, php-format
 msgid "Estimated time remaining: %s"
 msgstr ""
 
@@ -609,6 +623,7 @@ msgstr ""
 
 #. Translators: %s is the time difference (e.g., "2 hours").
 #: includes/admin/pages/class-wsrw-admin-page-search-replace.php:1400
+#, php-format
 msgid "%s ago"
 msgstr ""
 
@@ -644,6 +659,7 @@ msgstr ""
 
 #. Translators: %1$s - love symbol (e.g., heart), %2$s - team name.
 #: includes/admin/pages/class-wsrw-admin-page.php:260
+#, php-format
 msgid "Made with %1$s by the %2$s team"
 msgstr ""
 
@@ -653,60 +669,65 @@ msgstr ""
 
 #. translators: %s is the title of the metabox.
 #: includes/admin/pages/class-wsrw-admin-page.php:507
+#, php-format
 msgid "Collapse Metabox %s"
 msgstr ""
 
-#: includes/class-wsrw-image-replace.php:95
+#: includes/class-wsrw-image-replace.php:109
 msgid "Invalid nonce"
 msgstr ""
 
-#: includes/class-wsrw-image-replace.php:105
+#: includes/class-wsrw-image-replace.php:119
 msgid "No file uploaded"
 msgstr ""
 
-#: includes/class-wsrw-image-replace.php:137
+#: includes/class-wsrw-image-replace.php:134
+msgid "You are not allowed to replace this file."
+msgstr ""
+
+#: includes/class-wsrw-image-replace.php:164
 msgid "File type not allowed. Please upload a file with a supported format."
 msgstr ""
 
-#: includes/class-wsrw-image-replace.php:148
+#: includes/class-wsrw-image-replace.php:175
 msgid "You cannot replace an image with a non-image file. Please upload an image file."
 msgstr ""
 
-#: includes/class-wsrw-image-replace.php:182
+#: includes/class-wsrw-image-replace.php:216
 msgid "An error occurred while uploading the file"
 msgstr ""
 
-#: includes/class-wsrw-image-replace.php:203
+#: includes/class-wsrw-image-replace.php:241
 msgid "File uploaded successfully"
 msgstr ""
 
-#: includes/class-wsrw-image-replace.php:205
+#: includes/class-wsrw-image-replace.php:243
 msgid "Please note that the source file has been replaced. If you see the old file, please clear your browser cache."
 msgstr ""
 
-#: includes/class-wsrw-image-replace.php:285
+#: includes/class-wsrw-image-replace.php:323
 msgid "Replace the source file for this image"
 msgstr ""
 
-#: includes/class-wsrw-image-replace.php:285
+#: includes/class-wsrw-image-replace.php:323
 msgctxt "action for a single image"
 msgid "Replace Source File"
 msgstr ""
 
-#: includes/class-wsrw-image-replace.php:288
+#: includes/class-wsrw-image-replace.php:326
 msgid "Directly replace the original file's source without creating a duplicate."
 msgstr ""
 
-#: includes/class-wsrw-image-replace.php:318
+#: includes/class-wsrw-image-replace.php:356
 msgid "Replace the source file."
 msgstr ""
 
-#: includes/class-wsrw-image-replace.php:318
+#: includes/class-wsrw-image-replace.php:356
 msgctxt "action in the list of attachments"
 msgid "Replace Source File"
 msgstr ""
 
-#: includes/class-wsrw-image-replace.php:372
+#: includes/class-wsrw-image-replace.php:410
 msgid "Use the button above to begin the source file replacement process."
 msgstr ""
 
@@ -730,6 +751,7 @@ msgstr ""
 
 #. translators: %1$s is the table name %2$s is current database pagination number %3$s is total database pagination pages number.
 #: includes/class-wsrw-search-replace.php:357
+#, php-format
 msgid "Processing table %1$s %2$s/%3$s"
 msgstr ""
 
@@ -785,6 +807,7 @@ msgstr ""
 
 #. Translators: %1$s and %2$s add a link to the upgrade page. %3$s and %4$s make the text bold.
 #: includes/lite/admin/notices.php:39
+#, php-format
 msgid "%3$sYou're using Search & Replace Everything Lite%4$s. To unlock more features consider %1$supgrading to Pro%2$s."
 msgstr ""
 
@@ -822,6 +845,7 @@ msgstr ""
 
 #. Translators: Placeholders make the text bold.
 #: includes/lite/admin/notices.php:86
+#, php-format
 msgid "%1$sBonus:%2$s Search & Replace Everything Lite users get %3$s$30 off regular price%4$s, automatically applied at checkout"
 msgstr ""
 

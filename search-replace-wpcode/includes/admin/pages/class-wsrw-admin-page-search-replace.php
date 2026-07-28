@@ -835,8 +835,8 @@ class WSRW_Admin_Page_Search_Replace extends WSRW_Admin_Page {
 							);
 						else :
 							?>
-							<button class="button button-secondary wsrw-preview-operation" data-operation-id="<?php echo esc_attr( $operation->operation_id ); ?>"><?php esc_html_e( 'Preview', 'search-replace-wpcode' ); ?></button>
-							<button class="button button-secondary wsrw-undo-operation" data-operation-id="<?php echo esc_attr( $operation->operation_id ); ?>"><?php esc_html_e( 'Undo', 'search-replace-wpcode' ); ?></button>
+							<button class="wsrw-button wsrw-preview-operation" data-operation-id="<?php echo esc_attr( $operation->operation_id ); ?>"><?php esc_html_e( 'Preview', 'search-replace-wpcode' ); ?></button>
+							<button class="wsrw-button wsrw-button-secondary wsrw-undo-operation" data-operation-id="<?php echo esc_attr( $operation->operation_id ); ?>"><?php esc_html_e( 'Undo', 'search-replace-wpcode' ); ?></button>
 						<?php endif; ?>
 
 					</td>
