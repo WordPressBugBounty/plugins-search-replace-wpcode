@@ -391,6 +391,99 @@ class WSRW_Search_Replace {
 	}
 
 	/**
+	 * Whether a value is a string already in PHP's canonical serialized form.
+	 *
+	 * Only such a cell is safe to rewrite through unserialize()/serialize():
+	 * re-serializing it changes bytes only where a replacement happened. A
+	 * non-canonical form (a legacy escaped S: string, hand-written data) would
+	 * otherwise be silently decoded, which is how an attacker-planted S:"\3c..."
+	 * escape would turn into live markup. Float digits are the one allowed
+	 * difference: they depend on the serialize_precision of the server that wrote
+	 * the data, and a float can never carry markup. Parses once and hands the
+	 * unserialized value back via $value so callers do not parse again.
+	 *
+	 * @param mixed $content The raw cell value.
+	 * @param mixed $value   Set by reference to the unserialized value when canonical.
+	 *
+	 * @return bool
+	 */
+	public function serialized_is_canonical( $content, &$value = null ) {
+		if ( ! is_string( $content ) || ! is_serialized( $content ) ) {
+			return false;
+		}
+
+		$value      = $this->maybe_unserialize( $content );
+		$serialized = serialize( $value ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_serialize
+		if ( $serialized === $content ) {
+			return true;
+		}
+
+		// Data written under another serialize_precision differs only in float digits.
+		$masked = $this->mask_serialized_floats( $content );
+
+		return false !== $masked && $masked === $this->mask_serialized_floats( $serialized );
+	}
+
+	/**
+	 * Replace the digits of every float token in a serialized string with nothing ("d:;").
+	 *
+	 * Walks the tokens and skips each s: string and O: class name by its declared byte
+	 * length, so text inside a string that looks like a token ("d:1.5;", "S:1:") is kept
+	 * as data. Returns false on an escaped S: string, a C:/E: token, or a length that does
+	 * not fit the data. It is not a validator: safety comes from the caller comparing the
+	 * result byte for byte with the masked re-serialization of the unserialized value.
+	 *
+	 * @param string $data Serialized data.
+	 *
+	 * @return string|false
+	 */
+	protected function mask_serialized_floats( $data ) {
+		$masked = '';
+		$length = strlen( $data );
+		$i      = 0;
+
+		while ( $i < $length ) {
+			$type = $data[ $i ];
+			if ( $i + 1 >= $length || ':' !== $data[ $i + 1 ] || ! in_array( $type, array( 's', 'O', 'd', 'S', 'C', 'E' ), true ) ) {
+				$masked .= $type;
+				++$i;
+				continue;
+			}
+
+			if ( 'd' === $type ) {
+				$end = strpos( $data, ';', $i );
+				if ( false === $end ) {
+					return false;
+				}
+				$masked .= 'd:;';
+				$i       = $end + 1;
+				continue;
+			}
+
+			if ( 's' !== $type && 'O' !== $type ) {
+				return false;
+			}
+
+			// Length-prefixed bytes: s:<len>:"<bytes>" or O:<len>:"<class>".
+			$colon = strpos( $data, ':', $i + 2 );
+			if ( false === $colon ) {
+				return false;
+			}
+			$bytes = substr( $data, $i + 2, $colon - $i - 2 );
+			$start = $colon + 2;
+			$len   = (int) $bytes;
+			// Check the length fits before any offset math, so a huge length cannot overflow to a float.
+			if ( ! ctype_digit( $bytes ) || $len >= $length - $start || '"' !== substr( $data, $colon + 1, 1 ) || '"' !== substr( $data, $start + $len, 1 ) ) {
+				return false;
+			}
+			$masked .= substr( $data, $i, $start + $len + 1 - $i );
+			$i       = $start + $len + 1;
+		}
+
+		return $masked;
+	}
+
+	/**
 	 * Run the search and replace.
 	 *
 	 * @param string $search The search term.
@@ -402,35 +495,51 @@ class WSRW_Search_Replace {
 	 */
 	public function run_replace( $search, $replace, $content, $case_insensitive = false ) {
 		// Let's run a search and replace while supporting serialized data.
-		$replaced_content = $content;
-		if ( is_serialized( $content ) ) {
-			$replaced_content = $this->maybe_unserialize( $content );
-			if ( is_array( $replaced_content ) ) {
-				$replaced_content = $this->array_replace_recursive( $search, $replace, $replaced_content, $case_insensitive );
-			} elseif ( is_object( $replaced_content ) ) {
-				$_tmp = clone $replaced_content;
-				$keys = get_object_vars( $replaced_content );
-				foreach ( $keys as $key => $value ) {
+		if ( is_string( $content ) && is_serialized( $content ) ) {
+			// Only rewrite cells already in canonical serialized form; leave any other
+			// serialized bytes untouched so escaped forms are never decoded into markup.
+			$value = null;
+			if ( ! $this->serialized_is_canonical( $content, $value ) ) {
+				return $content;
+			}
+			// Snapshot the bytes, not the value: a copy would share any R: references the replace writes through.
+			$original = serialize( $value ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_serialize
+
+			if ( is_array( $value ) ) {
+				$value = $this->array_replace_recursive( $search, $replace, $value, $case_insensitive );
+			} elseif ( is_object( $value ) ) {
+				$_tmp = clone $value;
+				$keys = get_object_vars( $value );
+				foreach ( $keys as $key => $val ) {
 					if ( is_int( $key ) ) {
 						continue;
 					}
 					if ( is_string( $key ) && strpos( $key, "\0" ) !== false ) {
 						continue;
 					}
-					$_tmp->$key = $this->run_replace( $search, $replace, $value, $case_insensitive );
+					$_tmp->$key = $this->run_replace( $search, $replace, $val, $case_insensitive );
 				}
-				$replaced_content = $_tmp;
+				$value = $_tmp;
 				unset( $_tmp );
-			} else {
-				$replaced_content = $this->str_replace( $search, $replace, $replaced_content, $case_insensitive );
+			} elseif ( is_string( $value ) ) {
+				$value = $this->str_replace( $search, $replace, $value, $case_insensitive );
 			}
-			// We need this to be serialized as we got it serialized.
-			$replaced_content = serialize( $replaced_content ); // phpcs:ignore
-		} elseif ( is_string( $content ) ) {
-			$replaced_content = $this->str_replace( $search, $replace, $content, $case_insensitive );
+
+			// We need this to be serialized as we got it serialized; keep the stored bytes if nothing matched,
+			// so float digits written under another serialize_precision are not reformatted.
+			$replaced = serialize( $value ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_serialize
+			if ( $replaced === $content || $replaced === $original ) {
+				return $content;
+			}
+
+			return $replaced;
 		}
 
-		return $replaced_content;
+		if ( is_string( $content ) ) {
+			return $this->str_replace( $search, $replace, $content, $case_insensitive );
+		}
+
+		return $content;
 	}
 
 	/**

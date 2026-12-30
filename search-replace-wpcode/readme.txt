@@ -2,9 +2,9 @@
 Contributors: WPbeginner, smub, gripgrip, wpcodeteam
 Tags: search, replace, database, media, search replace
 Requires at least: 5.5
-Tested up to: 7.0
+Tested up to: 7.2
 Requires PHP: 7.0
-Stable tag: 1.0.10
+Stable tag: 1.0.11
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -90,6 +90,11 @@ Yes, you can replace images from the media library and get a preview of the new 
 Yes, you can find and replace media files of various formats across your entire site.
 
 == Changelog ==
+
+= 1.0.11 =
+* Fix: Hardened serialized and JSON data handling in search & replace and media replacement, so stored escape sequences are no longer decoded.
+* Fix: Image URLs saved in posts no longer carry the `wsr` cache-busting parameter, which could break image optimization plugins.
+* Tweak: Compatibility with WordPress 7.2.
 
 = 1.0.10 =
 * Fix: Embedded image size URLs are now updated when replacing an image from the media library.

@@ -2,14 +2,14 @@
 # This file is distributed under the GPL2.
 msgid ""
 msgstr ""
-"Project-Id-Version: Search & Replace Everything 1.0.10\n"
+"Project-Id-Version: Search & Replace Everything 1.0.11\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/search-replace-wpcode\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-07-28T07:44:46+00:00\n"
+"POT-Creation-Date: 2026-12-30T06:01:08+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: search-replace-wpcode\n"
@@ -370,8 +370,8 @@ msgid "Clear"
 msgstr ""
 
 #: includes/admin/pages/class-wsrw-admin-page-search-replace.php:514
-#: includes/class-wsrw-image-replace.php:386
-#: includes/class-wsrw-image-replace.php:407
+#: includes/class-wsrw-image-replace.php:481
+#: includes/class-wsrw-image-replace.php:502
 msgid "Replace Source File"
 msgstr ""
 
@@ -673,67 +673,67 @@ msgstr ""
 msgid "Collapse Metabox %s"
 msgstr ""
 
-#: includes/class-wsrw-image-replace.php:109
+#: includes/class-wsrw-image-replace.php:204
 msgid "Invalid nonce"
 msgstr ""
 
-#: includes/class-wsrw-image-replace.php:119
+#: includes/class-wsrw-image-replace.php:214
 msgid "No file uploaded"
 msgstr ""
 
-#: includes/class-wsrw-image-replace.php:134
+#: includes/class-wsrw-image-replace.php:229
 msgid "You are not allowed to replace this file."
 msgstr ""
 
-#: includes/class-wsrw-image-replace.php:164
+#: includes/class-wsrw-image-replace.php:259
 msgid "File type not allowed. Please upload a file with a supported format."
 msgstr ""
 
-#: includes/class-wsrw-image-replace.php:175
+#: includes/class-wsrw-image-replace.php:270
 msgid "You cannot replace an image with a non-image file. Please upload an image file."
 msgstr ""
 
-#: includes/class-wsrw-image-replace.php:216
+#: includes/class-wsrw-image-replace.php:311
 msgid "An error occurred while uploading the file"
 msgstr ""
 
-#: includes/class-wsrw-image-replace.php:241
+#: includes/class-wsrw-image-replace.php:336
 msgid "File uploaded successfully"
 msgstr ""
 
-#: includes/class-wsrw-image-replace.php:243
+#: includes/class-wsrw-image-replace.php:338
 msgid "Please note that the source file has been replaced. If you see the old file, please clear your browser cache."
 msgstr ""
 
-#: includes/class-wsrw-image-replace.php:323
+#: includes/class-wsrw-image-replace.php:418
 msgid "Replace the source file for this image"
 msgstr ""
 
-#: includes/class-wsrw-image-replace.php:323
+#: includes/class-wsrw-image-replace.php:418
 msgctxt "action for a single image"
 msgid "Replace Source File"
 msgstr ""
 
-#: includes/class-wsrw-image-replace.php:326
+#: includes/class-wsrw-image-replace.php:421
 msgid "Directly replace the original file's source without creating a duplicate."
 msgstr ""
 
-#: includes/class-wsrw-image-replace.php:356
+#: includes/class-wsrw-image-replace.php:451
 msgid "Replace the source file."
 msgstr ""
 
-#: includes/class-wsrw-image-replace.php:356
+#: includes/class-wsrw-image-replace.php:451
 msgctxt "action in the list of attachments"
 msgid "Replace Source File"
 msgstr ""
 
-#: includes/class-wsrw-image-replace.php:410
+#: includes/class-wsrw-image-replace.php:505
 msgid "Use the button above to begin the source file replacement process."
 msgstr ""
 
 #: includes/class-wsrw-search-replace.php:58
 #: includes/class-wsrw-search-replace.php:192
-#: includes/class-wsrw-search-replace.php:676
+#: includes/class-wsrw-search-replace.php:785
 msgid "You do not have permission to do this."
 msgstr ""
 
@@ -755,15 +755,15 @@ msgstr ""
 msgid "Processing table %1$s %2$s/%3$s"
 msgstr ""
 
-#: includes/class-wsrw-search-replace.php:686
+#: includes/class-wsrw-search-replace.php:795
 msgid "Invalid search ID."
 msgstr ""
 
-#: includes/class-wsrw-search-replace.php:697
+#: includes/class-wsrw-search-replace.php:806
 msgid "Search deleted successfully."
 msgstr ""
 
-#: includes/class-wsrw-search-replace.php:701
+#: includes/class-wsrw-search-replace.php:810
 msgid "Failed to delete search."
 msgstr ""
 

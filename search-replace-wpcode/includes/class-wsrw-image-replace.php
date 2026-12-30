@@ -46,8 +46,103 @@ class WSRW_Image_Replace {
 		add_filter( 'media_row_actions', array( $this, 'add_button_to_media_row_actions' ), 10, 2 );
 
 		add_filter( 'wp_get_attachment_image_src', array( $this, 'get_attachment_url' ), 10, 4 );
+		add_filter( 'wp_insert_post_data', array( $this, 'strip_cache_buster_on_save' ) );
 
 		add_action( 'add_meta_boxes_attachment', array( $this, 'add_meta_boxes' ) );
+	}
+
+	/**
+	 * Remove the wsr cache-buster query arg from image URLs before a post is saved.
+	 *
+	 * The arg is added to admin and REST image URLs right after a replace so the editor
+	 * shows the new file; it must never be stored, as it breaks image optimization plugins.
+	 *
+	 * The match pattern, part by part:
+	 *   - `\.(?:jpe?g|jpe|jfif|png|gif|webp|avif|heic|heif|heics|heifs|svg|bmp|ico|tiff?)` is the
+	 *     image file extension, so only image URLs are touched.
+	 *   - `\?` is the literal "?" that starts the query string.
+	 *   - the capturing group walks the query one character at a time. A negative lookahead stops
+	 *     it at the next real argument separator, or at the value's end, so it never eats an HTML
+	 *     entity as text. `(?:&|\u0026)(?:amp;)?(?!amp;|#0?38;|#x26;)(?:[a-z][a-z0-9]*|#\d+|#x[0-9a-f]+);`
+	 *     is a bare entity like `&copy;` (a real separator such as `&amp;` is NOT matched here, so
+	 *     it keeps being consumed as part of the query); `\u0022`/`\u0027` stops at a JSON-escaped
+	 *     quote (the end of a block-comment attribute value).
+	 *   - `[^"'\s)<>]` is the character class that ends the URL: a quote, whitespace, ")", "<" or ">".
+	 *   - the `++` possessive quantifier keeps a very long query string from hitting the PCRE
+	 *     backtracking stack limit, which would otherwise skip stripping for the whole post.
+	 * The matched query string is handed to remove_cache_buster_arg(), which splits on the same
+	 * separator forms core stores ("&", "&amp;", "&#038;", "&#x26;" in markup; "\u0026",
+	 * "\u0026amp;" in block-comment JSON) and drops only the wsr arg.
+	 *
+	 * @param array $data Slashed post data about to be saved.
+	 *
+	 * @return array
+	 */
+	public function strip_cache_buster_on_save( $data ) {
+		if ( empty( $data['post_content'] ) || ! is_string( $data['post_content'] ) || false === strpos( $data['post_content'], 'wsr' ) ) {
+			return $data;
+		}
+		if ( is_serialized( $data['post_content'] ) ) {
+			return $data;
+		}
+
+		$content  = wp_unslash( $data['post_content'] );
+		$stripped = preg_replace_callback(
+			'/(\.(?:jpe?g|jpe|jfif|png|gif|webp|avif|heic|heif|heics|heifs|svg|bmp|ico|tiff?))\?((?:(?!(?:&|\\\\u0026)(?:amp;)?(?!amp;|#0?38;|#x26;)(?:[a-z][a-z0-9]*|#\d+|#x[0-9a-f]+);|\\\\u002[27])[^"\'\s)<>])++)/i',
+			array( $this, 'remove_cache_buster_arg' ),
+			$content
+		);
+
+		if ( null !== $stripped && $stripped !== $content ) {
+			$data['post_content'] = wp_slash( $stripped );
+		}
+
+		return $data;
+	}
+
+	/**
+	 * Rebuild an image URL query string without the wsr arg.
+	 *
+	 * @param array $matches Regex matches: [1] the file extension, [2] the query string.
+	 *
+	 * @return string
+	 */
+	protected function remove_cache_buster_arg( $matches ) {
+		$parts     = preg_split( '/((?:&|(?<!\\\\)\\\\u0026)(?:amp;|#0?38;|#x26;)?)/i', $matches[2], -1, PREG_SPLIT_DELIM_CAPTURE );
+		$kept      = array();
+		$removed   = false;
+		$skip_next = false;
+
+		foreach ( $parts as $index => $part ) {
+			$is_sep = 1 === $index % 2;
+			if ( ! $is_sep && preg_match( '/^(?:amp;|#0?38;|#x26;)/i', $part ) ) {
+				// Double-encoded separator (e.g. "&amp;amp;"): leave the URL as stored.
+				return $matches[0];
+			}
+			if ( ! $is_sep && preg_match( '/^wsr(=\d*)?$/', $part ) ) {
+				// Drop the arg with one adjacent separator; other separators stay as stored.
+				if ( empty( $kept ) ) {
+					$skip_next = true;
+				} else {
+					array_pop( $kept );
+				}
+				$removed = true;
+				continue;
+			}
+			if ( $is_sep && $skip_next ) {
+				$skip_next = false;
+				continue;
+			}
+			$kept[] = $part;
+		}
+
+		if ( ! $removed ) {
+			return $matches[0];
+		}
+
+		$query = implode( '', $kept );
+
+		return '' === $query ? $matches[1] : $matches[1] . '?' . $query;
 	}
 
 	/**
@@ -74,9 +169,9 @@ class WSRW_Image_Replace {
 			return $image;
 		}
 		// Let's check if the attachment has been replaced using the _wsrw_replaced meta.
-		$replaced = get_post_meta( $attachment_id, '_wsrw_replaced', true );
-		// If the replaced timestamp is past 24h let's just skip this.
-		if ( ! empty( $replaced ) && $replaced < strtotime( '-1 day' ) ) {
+		$replaced = (int) get_post_meta( $attachment_id, '_wsrw_replaced', true );
+		// Only cache-bust images replaced within the last 24h.
+		if ( empty( $replaced ) || $replaced < strtotime( '-1 day' ) ) {
 			return $image;
 		}
 
@@ -946,6 +1041,12 @@ class WSRW_Image_Replace {
 	/**
 	 * Replace old file URL with new file URL in serialized data.
 	 *
+	 * Only rewrites cells already in canonical serialized form (float digits aside); any other
+	 * serialized bytes are returned untouched, so an escaped S:"\3c..." form is never decoded
+	 * into live markup. serialized_is_canonical() unserializes with allowed_classes => false,
+	 * so objects decode to __PHP_Incomplete_Class and no class code ever runs. When nothing
+	 * matched, the stored bytes are returned as they are.
+	 *
 	 * @param string $serialized_data The serialized data.
 	 * @param array  $old_urls Array of old URLs to replace.
 	 * @param string $new_url The new URL.
@@ -957,24 +1058,19 @@ class WSRW_Image_Replace {
 			require_once WSRW_PLUGIN_PATH . 'includes/class-wsrw-search-replace.php';
 		}
 
-		// Use proper error handling instead of silencing errors.
-		if ( ! preg_match( '/^[aOs]:/', $serialized_data ) ) {
-			return $serialized_data;
-		}
-
-		// Never instantiate objects: URL replacement only touches arrays and strings, and the
-		// scanned data can be attacker-planted post content, so block object injection.
-		$unserialized = unserialize( $serialized_data, array( 'allowed_classes' => false ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_unserialize
-		if ( false === $unserialized ) {
-			return $serialized_data;
-		}
-
 		$search_replace = new WSRW_Search_Replace();
+
+		$unserialized = null;
+		if ( ! $search_replace->serialized_is_canonical( $serialized_data, $unserialized ) ) {
+			return $serialized_data;
+		}
 
 		// Use provided URLs or class properties.
 		$old_urls = ( null !== $old_urls ) ? $old_urls : array( $this->old_file_url );
 		$new_url  = ( null !== $new_url ) ? $new_url : $this->new_file_url;
 
+		// Snapshot the bytes before replacing: R: references would carry the change into a copied value.
+		$original = serialize( $unserialized ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_serialize
 		$replaced = $unserialized;
 
 		foreach ( $old_urls as $old_url ) {
@@ -985,12 +1081,24 @@ class WSRW_Image_Replace {
 			);
 		}
 
-		// Using serialize is necessary here as we're handling serialized data.
-		return serialize( $replaced ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_serialize
+		// Using serialize is necessary here as we're handling serialized data; keep the stored bytes if nothing matched.
+		$serialized = serialize( $replaced ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_serialize
+		if ( $serialized === $serialized_data || $serialized === $original ) {
+			return $serialized_data;
+		}
+
+		return $serialized;
 	}
 
 	/**
 	 * Replace old file URL with new file URL in JSON data.
+	 *
+	 * Operates on the raw JSON text and never decodes it: a json_decode()/wp_json_encode()
+	 * round-trip would decode an attacker-planted \u003c escape into a live < byte and would
+	 * also rewrite unrelated scalars ({} to [], 1.0 to 1). Each URL is matched in its raw form
+	 * and in the three wp_json_encode escapings (escaped slashes and/or non-ASCII \uXXXX), and
+	 * the replacement is encoded to match the form it replaces, so non-ASCII file names are
+	 * handled and a stray " or \ in the new URL can never break the JSON.
 	 *
 	 * @param string $json_data The JSON data.
 	 * @param array  $old_urls Array of old URLs to replace.
@@ -998,33 +1106,33 @@ class WSRW_Image_Replace {
 	 * @return string The updated JSON data.
 	 */
 	protected function replace_in_json( $json_data, $old_urls, $new_url ) {
-		// Require the search and replace class when needed.
-		if ( ! class_exists( 'WSRW_Search_Replace' ) ) {
-			require_once WSRW_PLUGIN_PATH . 'includes/class-wsrw-search-replace.php';
-		}
-
-		$decoded = json_decode( $json_data, true );
-		if ( null === $decoded ) {
-			return $json_data;
-		}
-
-		$search_replace = new WSRW_Search_Replace();
-
-		// Use provided URLs or class properties.
 		$old_urls = ( null !== $old_urls ) ? $old_urls : array( $this->old_file_url );
 		$new_url  = ( null !== $new_url ) ? $new_url : $this->new_file_url;
 
-		$replaced = $decoded;
+		$result = $json_data;
 
 		foreach ( $old_urls as $old_url ) {
-			$replaced = $search_replace->array_replace_recursive(
-				$old_url,
-				$new_url,
-				$replaced
+			$new_raw = substr( wp_json_encode( $new_url, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ), 1, -1 );
+
+			// Each escaped form of the old URL maps to the new URL in the same encoding.
+			$forms = array(
+				array( substr( wp_json_encode( $old_url ), 1, -1 ), substr( wp_json_encode( $new_url ), 1, -1 ) ),
+				array( substr( wp_json_encode( $old_url, JSON_UNESCAPED_SLASHES ), 1, -1 ), substr( wp_json_encode( $new_url, JSON_UNESCAPED_SLASHES ), 1, -1 ) ),
+				array( substr( wp_json_encode( $old_url, JSON_UNESCAPED_UNICODE ), 1, -1 ), substr( wp_json_encode( $new_url, JSON_UNESCAPED_UNICODE ), 1, -1 ) ),
 			);
+
+			foreach ( $forms as $form ) {
+				if ( $form[0] !== $old_url && false !== strpos( $result, $form[0] ) ) {
+					$result = str_replace( $form[0], $form[1], $result );
+				}
+			}
+
+			if ( false !== strpos( $result, $old_url ) ) {
+				$result = str_replace( $old_url, $new_raw, $result );
+			}
 		}
 
-		return wp_json_encode( $replaced );
+		return $result;
 	}
 
 	/**
